@@ -121,12 +121,14 @@ export function PatientDetailPage() {
       </div>
 
       <NewReportDialog
+        key={`report-${p.id}`}
         patientId={p.id}
         patientName={p.name}
         open={dialog === 'report'}
         onOpenChange={(o) => setDialog(o ? 'report' : null)}
       />
       <NewPrescriptionDialog
+        key={`prescription-${p.id}`}
         patientId={p.id}
         patientName={p.name}
         open={dialog === 'prescription'}
