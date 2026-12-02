@@ -10,6 +10,7 @@ import { SESSION_COOKIE, sessionCookieOptions, signToken } from '../../lib/auth-
 import { generateReferenceId } from '../../lib/reference-id';
 import { toSessionUser, userInclude } from '../../lib/serializers';
 import type { Response } from 'express';
+import { disconnectUser } from '../../lib/realtime';
 
 const BCRYPT_ROUNDS = 12;
 // Pre-computed hash so failed logins for unknown emails take as long as real ones.
@@ -136,6 +137,7 @@ authRouter.post('/logout-all', requireAuth, async (req, res) => {
     where: { id: auth(req).userId },
     data: { tokenVersion: { increment: 1 } },
   });
+  disconnectUser(auth(req).userId);
   res.clearCookie(SESSION_COOKIE, { ...sessionCookieOptions, maxAge: undefined });
   res.status(204).end();
 });
