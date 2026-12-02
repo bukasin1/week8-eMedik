@@ -74,6 +74,7 @@ export function useConversationRealtime(conversationId: string) {
       // Catch up on anything sent while this conversation was closed or the socket was offline.
       if (queryClient.getQueryData(messagesKey(conversationId))) {
         void queryClient.invalidateQueries({ queryKey: messagesKey(conversationId) });
+        void queryClient.invalidateQueries({ queryKey: conversationsKey, exact: true });
       }
     };
     const onMessage = (message: ChatMessage) => appendMessage(queryClient, message);
