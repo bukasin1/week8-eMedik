@@ -69,7 +69,13 @@ export function useConversationRealtime(conversationId: string) {
   const queryClient = useQueryClient();
   useEffect(() => {
     const socket = getSocket();
-    const join = () => socket.emit('conversation:join', conversationId, () => {});
+    const join = () => {
+      socket.emit('conversation:join', conversationId, () => {});
+      // Catch up on anything sent while this conversation was closed or the socket was offline.
+      if (queryClient.getQueryData(messagesKey(conversationId))) {
+        void queryClient.invalidateQueries({ queryKey: messagesKey(conversationId) });
+      }
+    };
     const onMessage = (message: ChatMessage) => appendMessage(queryClient, message);
     join();
     socket.on('connect', join);
