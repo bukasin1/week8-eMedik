@@ -10,7 +10,7 @@ import {
 import { prisma } from '../../lib/prisma';
 import { auth, requireAuth, requireRole } from '../../middleware/auth';
 import { body, query } from '../../middleware/validate';
-import { badRequest, notFound } from '../../lib/errors';
+import { badRequest, conflict, notFound } from '../../lib/errors';
 import { appointmentInclude, toAppointment } from '../../lib/serializers';
 
 export const appointmentsRouter = Router();
@@ -88,9 +88,14 @@ appointmentsRouter.patch('/:id/status', async (req, res) => {
   if (!canTransitionAppointment(ctx.role, existing.status, status)) {
     throw badRequest(`Cannot change appointment from ${existing.status} to ${status}`);
   }
-  const updated = await prisma.appointment.update({
-    where: { id: existing.id },
+  // Conditional on the status we validated, so a concurrent change is not overwritten.
+  const { count } = await prisma.appointment.updateMany({
+    where: { id: existing.id, status: existing.status },
     data: { status },
+  });
+  if (count === 0) throw conflict('This appointment was just updated. Refresh and try again.');
+  const updated = await prisma.appointment.findUniqueOrThrow({
+    where: { id: existing.id },
     include: appointmentInclude,
   });
   res.json(toAppointment(updated));
