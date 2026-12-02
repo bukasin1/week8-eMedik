@@ -5,7 +5,9 @@ const prisma = new PrismaClient();
 
 export const DEMO_PASSWORD = 'Password123';
 
-const hoursFromNow = (h: number) => new Date(Date.now() + h * 60 * 60 * 1000);
+const SLOT_MS = 15 * 60_000;
+const hoursFromNow = (h: number) =>
+  new Date(Math.ceil(Date.now() / SLOT_MS) * SLOT_MS + h * 60 * 60 * 1000);
 
 async function main() {
   const demoEmails = [

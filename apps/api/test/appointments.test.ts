@@ -70,6 +70,15 @@ describe('appointments', () => {
       .send({ reason: 'y', startsAt: inHours(10.5), endsAt: inHours(12) })
       .expect(400);
     expect(overlap.body.error.details.startsAt).toBeDefined();
+
+    const offGrid = new Date(new Date(inHours(30)).getTime() + 7 * 60_000).toISOString();
+    const offGridRes = await patient.agent
+      .post('/api/appointments')
+      .send({ reason: 'z', startsAt: offGrid, endsAt: inHours(31) })
+      .expect(400);
+    expect(offGridRes.body.error.details.startsAt).toEqual([
+      'Choose a time on a 15-minute slot (e.g. 10:00 or 10:15)',
+    ]);
   });
 
   it('isolates appointments between hospitals and patients', async () => {

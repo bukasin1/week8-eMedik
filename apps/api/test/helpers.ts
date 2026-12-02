@@ -43,4 +43,7 @@ export async function registerPatient(hospitalId: string, overrides: Record<stri
   return { agent, user: res.body.user, patientId: res.body.user.patient.id as string };
 }
 
-export const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+const SLOT_MS = 15 * 60_000;
+/** A time h hours from the next 15-minute slot (appointments must start on a slot). */
+export const inHours = (h: number) =>
+  new Date(Math.ceil(Date.now() / SLOT_MS) * SLOT_MS + h * 3600_000).toISOString();

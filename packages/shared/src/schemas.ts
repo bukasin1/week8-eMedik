@@ -46,6 +46,9 @@ export const registerPatientSchema = z.object({
 });
 export type RegisterPatientInput = z.infer<typeof registerPatientSchema>;
 
+/** Appointments start on 15-minute boundaries (every real UTC offset is a multiple of 15 min). */
+export const SLOT_MS = 15 * 60_000;
+
 export const createAppointmentSchema = z
   .object({
     reason: requiredText('Reason', 500),
@@ -58,6 +61,10 @@ export const createAppointmentSchema = z
   })
   .refine((v) => v.startsAt > new Date(), {
     message: 'Appointment must be in the future',
+    path: ['startsAt'],
+  })
+  .refine((v) => v.startsAt.getTime() % SLOT_MS === 0, {
+    message: 'Choose a time on a 15-minute slot (e.g. 10:00 or 10:15)',
     path: ['startsAt'],
   });
 export type CreateAppointmentInput = z.infer<typeof createAppointmentSchema>;
