@@ -19,6 +19,8 @@ const envSchema = z.object({
   WEB_DIST_DIR: z.string().optional(),
   /** Defaults to true in production; set to "false" to run a production build over plain HTTP. */
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  /** Number of reverse proxies in front of the API (Express "trust proxy"); 0 when exposed directly. */
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 const parsed = envSchema.safeParse(process.env);

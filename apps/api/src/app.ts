@@ -20,7 +20,7 @@ import { chatRouter } from './modules/chat/chat.routes';
 
 export function createApp() {
   const app = express();
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.TRUST_PROXY);
   app.use(
     helmet({
       contentSecurityPolicy: { directives: { upgradeInsecureRequests: secureCookies ? [] : null } },

@@ -9,6 +9,8 @@ services:
         fromDatabase: { name: emedik-db, property: connectionString }
       - key: JWT_SECRET
         generateValue: true
+      - key: TRUST_PROXY
+        value: '1'
       - key: CORS_ORIGINS
         value: https://emedik.onrender.com
 
