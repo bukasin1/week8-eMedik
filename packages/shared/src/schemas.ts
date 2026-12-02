@@ -6,6 +6,8 @@ const password = z
   .string()
   .min(8, 'Password must be at least 8 characters')
   .max(72, 'Password must be at most 72 characters')
+  // bcrypt ignores bytes beyond 72, so limit the UTF-8 length as well as characters.
+  .refine((v) => new TextEncoder().encode(v).length <= 72, 'Password is too long')
   .regex(/[A-Za-z]/, 'Password must contain a letter')
   .regex(/[0-9]/, 'Password must contain a number');
 const phone = z
