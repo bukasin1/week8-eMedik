@@ -13,6 +13,8 @@ export function useAppointments(filters: AppointmentFilters = {}) {
     queryKey: ['appointments', filters],
     queryFn: async () =>
       (await api.get<{ items: Appointment[] }>(`/appointments${qs({ ...filters })}`)).items,
+    // The other party can change a status at any time; keep open lists reasonably fresh.
+    refetchInterval: 15_000,
   });
 }
 

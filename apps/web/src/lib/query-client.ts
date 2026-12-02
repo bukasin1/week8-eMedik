@@ -6,7 +6,7 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: true,
         retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
       },
     },
