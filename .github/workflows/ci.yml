@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: emedik
+          POSTGRES_PASSWORD: emedik
+          POSTGRES_DB: emedik
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U emedik" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://emedik:emedik@localhost:5432/emedik
+      TEST_DATABASE_URL: postgresql://emedik:emedik@localhost:5432/emedik_test
+      JWT_SECRET: ci-secret-at-least-16-chars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+      - name: Prepare database for e2e
+        run: pnpm --filter @emedik/api exec prisma migrate deploy && pnpm db:seed
+      - name: Install Playwright
+        run: pnpm --filter @emedik/web exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report

@@ -1,3 +1,6 @@
-package.json
-yarn.lock
+pnpm-lock.yaml
 dist
+coverage
+playwright-report
+test-results
+apps/api/prisma/migrations

@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  HOSPITAL
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  COMPLETED
+}
+
+enum PrescriptionStatus {
+  ACTIVE
+  COMPLETED
+}
+
+enum TestResult {
+  NEGATIVE
+  POSITIVE
+  UNKNOWN
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String
+  role         Role
+  tokenVersion Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  hospital     Hospital?
+  patient      Patient?
+  messages     Message[]
+}
+
+model Hospital {
+  id                 String         @id @default(uuid()) @db.Uuid
+  userId             String         @unique @db.Uuid
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  registrationNumber String         @unique
+  address            String
+  phone              String
+  createdAt          DateTime       @default(now())
+  patients           Patient[]
+  appointments       Appointment[]
+  reports            MedicalReport[]
+  prescriptions      Prescription[]
+  conversations      Conversation[]
+}
+
+model Patient {
+  id            String          @id @default(uuid()) @db.Uuid
+  userId        String          @unique @db.Uuid
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hospitalId    String          @db.Uuid
+  hospital      Hospital        @relation(fields: [hospitalId], references: [id])
+  referenceId   String          @unique
+  name          String
+  gender        Gender
+  dateOfBirth   DateTime        @db.Date
+  phone         String
+  createdAt     DateTime        @default(now())
+  appointments  Appointment[]
+  reports       MedicalReport[]
+  prescriptions Prescription[]
+  conversations Conversation[]
+
+  @@index([hospitalId, name])
+}
+
+model Appointment {
+  id         String            @id @default(uuid()) @db.Uuid
+  patientId  String            @db.Uuid
+  patient    Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  hospitalId String            @db.Uuid
+  hospital   Hospital          @relation(fields: [hospitalId], references: [id])
+  reason     String
+  startsAt   DateTime
+  endsAt     DateTime
+  status     AppointmentStatus @default(PENDING)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([hospitalId, startsAt])
+  @@index([patientId, startsAt])
+}
+
+model MedicalReport {
+  id              String     @id @default(uuid()) @db.Uuid
+  patientId       String     @db.Uuid
+  patient         Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  hospitalId      String     @db.Uuid
+  hospital        Hospital   @relation(fields: [hospitalId], references: [id])
+  weightKg        Float
+  heightCm        Float
+  bloodGroup      String
+  genotype        String
+  bloodPressure   String
+  hivStatus       TestResult
+  hepatitisStatus TestResult
+  notes           String?
+  createdAt       DateTime   @default(now())
+
+  @@index([patientId, createdAt])
+}
+
+model Prescription {
+  id           String             @id @default(uuid()) @db.Uuid
+  patientId    String             @db.Uuid
+  patient      Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  hospitalId   String             @db.Uuid
+  hospital     Hospital           @relation(fields: [hospitalId], references: [id])
+  drug         String
+  dosage       String
+  instructions String?
+  status       PrescriptionStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([patientId, createdAt])
+}
+
+model Conversation {
+  id         String    @id @default(uuid()) @db.Uuid
+  patientId  String    @db.Uuid
+  patient    Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  hospitalId String    @db.Uuid
+  hospital   Hospital  @relation(fields: [hospitalId], references: [id])
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  messages   Message[]
+
+  @@unique([patientId, hospitalId])
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String       @db.Uuid
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
